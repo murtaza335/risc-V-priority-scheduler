@@ -1,0 +1,131 @@
+riscv64-linux-gnu-ld: warning: kernel/kernel has a LOAD segment with RWX permissions
+riscv64-linux-gnu-ld: warning: user/_forktest has a LOAD segment with RWX permissions
+nmeta 47 (boot, super, log blocks 31, inode blocks 13, bitmap blocks 1) blocks 1953 total 2000
+balloc: first 1061 blocks have been allocated
+balloc: write bitmap block at sector 46
+
+xv6 kernel is booting
+
+init: starting sh
+$ prioritytest mixed 30 1
+== case mixed-70-70-30 (window=30 ticks)
+R case=mixed-70-70-30 run=1 w=0 prio=70 first=1 batches=23310 early=15682 wake=-1 end=30 sum=F18BD712 share=501/1000
+R case=mixed-70-70-30 run=1 w=1 prio=70 first=0 batches=23204 early=15620 wake=-1 end=30 sum=E403DF25 share=498/1000
+R case=mixed-70-70-30 run=1 w=2 prio=30 first=-1 batches=0 early=0 wake=-1 end=30 sum=1 share=0/1000
+PASS run 1 of mixed-70-70-30
+S case=mixed-70-70-30 w=0 mean=501 min=501 max=501 (permille)
+S case=mixed-70-70-30 w=1 mean=498 min=498 max=498 (permille)
+S case=mixed-70-70-30 w=2 mean=0 min=0 max=0 (permille)
+== mixed-70-70-30: 1/1 runs passed
+ALL TESTS PASSED: 0 failure(s)
+$ 
+1 sleep  init
+2 sleep  sh
+--- dispatch trace: last 106 of 106 (seq pid prio)
+T 0 1 50
+T 1 1 50
+T 2 1 50
+T 3 1 50
+T 4 1 50
+T 5 1 50
+T 6 1 50
+T 7 1 50
+T 8 1 50
+T 9 1 50
+T 10 1 50
+T 11 1 50
+T 12 1 50
+T 13 1 50
+T 14 1 50
+T 15 1 50
+T 16 1 50
+T 17 1 50
+T 18 1 50
+T 19 1 50
+T 20 1 50
+T 21 1 50
+T 22 1 50
+T 23 1 50
+T 24 1 50
+T 25 1 50
+T 26 1 50
+T 27 1 50
+T 28 1 50
+T 29 1 50
+T 30 1 50
+T 31 1 50
+T 32 1 50
+T 33 1 50
+T 34 1 50
+T 35 2 50
+T 36 2 50
+T 37 2 50
+T 38 2 50
+T 39 2 50
+T 40 2 50
+T 41 2 50
+T 42 2 50
+T 43 2 50
+T 44 2 50
+T 45 2 50
+T 46 2 50
+T 47 3 50
+T 48 3 50
+T 49 3 50
+T 50 3 50
+T 51 3 50
+T 52 3 50
+T 53 3 50
+T 54 3 50
+T 55 3 50
+T 56 3 50
+T 57 3 50
+T 58 3 50
+T 59 3 50
+T 60 4 50
+T 61 3 100
+T 62 5 50
+T 63 3 100
+T 64 6 50
+T 65 3 100
+T 66 4 70
+T 67 5 70
+T 68 4 70
+T 69 5 70
+T 70 4 70
+T 71 5 70
+T 72 4 70
+T 73 5 70
+T 74 4 70
+T 75 5 70
+T 76 4 70
+T 77 5 70
+T 78 4 70
+T 79 5 70
+T 80 4 70
+T 81 5 70
+T 82 4 70
+T 83 5 70
+T 84 4 70
+T 85 5 70
+T 86 4 70
+T 87 5 70
+T 88 4 70
+T 89 5 70
+T 90 4 70
+T 91 5 70
+T 92 4 70
+T 93 5 70
+T 94 4 70
+T 95 5 70
+T 96 4 70
+T 97 5 70
+T 98 4 70
+T 99 5 70
+T 100 3 100
+T 101 4 70
+T 102 3 100
+T 103 6 30
+T 104 3 100
+T 105 2 50
+--- end trace

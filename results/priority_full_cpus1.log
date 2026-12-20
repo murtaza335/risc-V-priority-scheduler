@@ -1,0 +1,205 @@
+
+xv6 kernel is booting
+
+init: starting sh
+$ prioritytest api
+== api
+setpriority(0) = 0 (expect 0)
+setpriority(50) = 0 (expect 0)
+setpriority(100) = 0 (expect 0)
+setpriority(100) = 0 (expect 0)
+setpriority(50) = 0 (expect 0)
+setpriority(-1) = -1 (expect -1)
+setpriority(101) = -1 (expect -1)
+setpriority(-1000) = -1 (expect -1)
+setpriority(1000) = -1 (expect -1)
+== api done
+ALL TESTS PASSED: 0 failure(s)
+$ prioritytest invalid 100 3
+== case invalid-70-vs-60 (window=100 ticks)
+R case=invalid-70-vs-60 run=1 w=0 prio=70 first=0 batches=194518 early=39368 wake=-1 end=100 sum=E1B53796 share=1000/1000
+R case=invalid-70-vs-60 run=1 w=1 prio=60 first=-1 batches=0 early=0 wake=-1 end=100 sum=1 share=0/1000
+PASS run 1 of invalid-70-vs-60
+R case=invalid-70-vs-60 run=2 w=0 prio=70 first=0 batches=195453 early=36681 wake=-1 end=100 sum=20CB7599 share=1000/1000
+R case=invalid-70-vs-60 run=2 w=1 prio=60 first=-1 batches=0 early=0 wake=-1 end=100 sum=1 share=0/1000
+PASS run 2 of invalid-70-vs-60
+R case=invalid-70-vs-60 run=3 w=0 prio=70 first=0 batches=179529 early=37409 wake=-1 end=100 sum=B66A67A4 share=1000/1000
+R case=invalid-70-vs-60 run=3 w=1 prio=60 first=-1 batches=0 early=0 wake=-1 end=100 sum=1 share=0/1000
+PASS run 3 of invalid-70-vs-60
+S case=invalid-70-vs-60 w=0 mean=1000 min=1000 max=1000 (permille)
+S case=invalid-70-vs-60 w=1 mean=0 min=0 max=0 (permille)
+== invalid-70-vs-60: 3/3 runs passed
+== case invalid-70-vs-80 (window=100 ticks)
+R case=invalid-70-vs-80 run=1 w=0 prio=70 first=-1 batches=0 early=0 wake=-1 end=100 sum=1 share=0/1000
+R case=invalid-70-vs-80 run=1 w=1 prio=80 first=0 batches=190084 early=38005 wake=-1 end=100 sum=EFF12F03 share=1000/1000
+PASS run 1 of invalid-70-vs-80
+R case=invalid-70-vs-80 run=2 w=0 prio=70 first=-1 batches=0 early=0 wake=-1 end=100 sum=1 share=0/1000
+R case=invalid-70-vs-80 run=2 w=1 prio=80 first=0 batches=190160 early=39444 wake=-1 end=100 sum=E88D89C share=1000/1000
+PASS run 2 of invalid-70-vs-80
+R case=invalid-70-vs-80 run=3 w=0 prio=70 first=-1 batches=0 early=0 wake=-1 end=100 sum=1 share=0/1000
+R case=invalid-70-vs-80 run=3 w=1 prio=80 first=0 batches=179474 early=34455 wake=-1 end=100 sum=E7215E60 share=1000/1000
+PASS run 3 of invalid-70-vs-80
+S case=invalid-70-vs-80 w=0 mean=0 min=0 max=0 (permille)
+S case=invalid-70-vs-80 w=1 mean=1000 min=1000 max=1000 (permille)
+== invalid-70-vs-80: 3/3 runs passed
+ALL TESTS PASSED: 0 failure(s)
+$ prioritytest equal 100 3
+== case equal (window=100 ticks)
+R case=equal run=1 w=0 prio=50 first=0 batches=60783 early=13162 wake=-1 end=100 sum=F9B76DED share=337/1000
+R case=equal run=1 w=1 prio=50 first=1 batches=59415 early=13048 wake=-1 end=100 sum=9F6F50D3 share=330/1000
+R case=equal run=1 w=2 prio=50 first=2 batches=59715 early=11358 wake=-1 end=100 sum=BDFD2B67 share=331/1000
+PASS run 1 of equal
+R case=equal run=2 w=0 prio=50 first=2 batches=56745 early=10323 wake=-1 end=100 sum=2FECF973 share=328/1000
+R case=equal run=2 w=1 prio=50 first=0 batches=58874 early=12074 wake=-1 end=100 sum=54551A58 share=341/1000
+R case=equal run=2 w=2 prio=50 first=1 batches=56899 early=12267 wake=-1 end=100 sum=7F5D131 share=329/1000
+PASS run 2 of equal
+R case=equal run=3 w=0 prio=50 first=1 batches=60536 early=13301 wake=-1 end=100 sum=6C1B598F share=328/1000
+R case=equal run=3 w=1 prio=50 first=2 batches=60521 early=11261 wake=-1 end=100 sum=6366EE3 share=328/1000
+R case=equal run=3 w=2 prio=50 first=0 batches=63104 early=13309 wake=-1 end=100 sum=C9AA9E56 share=342/1000
+PASS run 3 of equal
+S case=equal w=0 mean=331 min=328 max=337 (permille)
+S case=equal w=1 mean=333 min=328 max=341 (permille)
+S case=equal w=2 mean=334 min=329 max=342 (permille)
+== equal: 3/3 runs passed
+ALL TESTS PASSED: 0 failure(s)
+$ prioritytest unequal 100 3
+== case unequal-80-20 (window=100 ticks)
+R case=unequal-80-20 run=1 w=0 prio=80 first=0 batches=182377 early=39204 wake=-1 end=100 sum=A04925C8 share=1000/1000
+R case=unequal-80-20 run=1 w=1 prio=20 first=-1 batches=0 early=0 wake=-1 end=100 sum=1 share=0/1000
+PASS run 1 of unequal-80-20
+R case=unequal-80-20 run=2 w=0 prio=80 first=0 batches=178798 early=37682 wake=-1 end=100 sum=77D0C561 share=1000/1000
+R case=unequal-80-20 run=2 w=1 prio=20 first=-1 batches=0 early=0 wake=-1 end=100 sum=1 share=0/1000
+PASS run 2 of unequal-80-20
+R case=unequal-80-20 run=3 w=0 prio=80 first=0 batches=178851 early=34769 wake=-1 end=100 sum=1CD6FAF6 share=1000/1000
+R case=unequal-80-20 run=3 w=1 prio=20 first=-1 batches=0 early=0 wake=-1 end=100 sum=1 share=0/1000
+PASS run 3 of unequal-80-20
+S case=unequal-80-20 w=0 mean=1000 min=1000 max=1000 (permille)
+S case=unequal-80-20 w=1 mean=0 min=0 max=0 (permille)
+== unequal-80-20: 3/3 runs passed
+== case unequal-20-80 (window=100 ticks)
+R case=unequal-20-80 run=1 w=0 prio=20 first=-1 batches=0 early=0 wake=-1 end=100 sum=1 share=0/1000
+R case=unequal-20-80 run=1 w=1 prio=80 first=0 batches=192401 early=40255 wake=-1 end=100 sum=A53E70D7 share=1000/1000
+PASS run 1 of unequal-20-80
+R case=unequal-20-80 run=2 w=0 prio=20 first=-1 batches=0 early=0 wake=-1 end=100 sum=1 share=0/1000
+R case=unequal-20-80 run=2 w=1 prio=80 first=0 batches=186143 early=39566 wake=-1 end=100 sum=710F794D share=1000/1000
+PASS run 2 of unequal-20-80
+R case=unequal-20-80 run=3 w=0 prio=20 first=-1 batches=0 early=0 wake=-1 end=100 sum=1 share=0/1000
+R case=unequal-20-80 run=3 w=1 prio=80 first=0 batches=181277 early=36417 wake=-1 end=100 sum=49B03282 share=1000/1000
+PASS run 3 of unequal-20-80
+S case=unequal-20-80 w=0 mean=0 min=0 max=0 (permille)
+S case=unequal-20-80 w=1 mean=1000 min=1000 max=1000 (permille)
+== unequal-20-80: 3/3 runs passed
+ALL TESTS PASSED: 0 failure(s)
+$ prioritytest mixed 100 3
+== case mixed-70-70-30 (window=100 ticks)
+R case=mixed-70-70-30 run=1 w=0 prio=70 first=0 batches=93537 early=19246 wake=-1 end=100 sum=D5C30C11 share=497/1000
+R case=mixed-70-70-30 run=1 w=1 prio=70 first=1 batches=94606 early=19541 wake=-1 end=100 sum=DCF46A95 share=502/1000
+R case=mixed-70-70-30 run=1 w=2 prio=30 first=-1 batches=0 early=0 wake=-1 end=100 sum=1 share=0/1000
+PASS run 1 of mixed-70-70-30
+R case=mixed-70-70-30 run=2 w=0 prio=70 first=1 batches=95621 early=18754 wake=-1 end=100 sum=9B0C617A share=496/1000
+R case=mixed-70-70-30 run=2 w=1 prio=70 first=0 batches=96984 early=19071 wake=-1 end=100 sum=117E2009 share=503/1000
+R case=mixed-70-70-30 run=2 w=2 prio=30 first=-1 batches=0 early=0 wake=-1 end=100 sum=1 share=0/1000
+PASS run 2 of mixed-70-70-30
+R case=mixed-70-70-30 run=3 w=0 prio=70 first=0 batches=100200 early=20246 wake=-1 end=100 sum=E907FC86 share=502/1000
+R case=mixed-70-70-30 run=3 w=1 prio=70 first=1 batches=99005 early=20012 wake=-1 end=100 sum=53425355 share=497/1000
+R case=mixed-70-70-30 run=3 w=2 prio=30 first=-1 batches=0 early=0 wake=-1 end=100 sum=1 share=0/1000
+PASS run 3 of mixed-70-70-30
+S case=mixed-70-70-30 w=0 mean=498 min=496 max=502 (permille)
+S case=mixed-70-70-30 w=1 mean=500 min=497 max=503 (permille)
+S case=mixed-70-70-30 w=2 mean=0 min=0 max=0 (permille)
+== mixed-70-70-30: 3/3 runs passed
+ALL TESTS PASSED: 0 failure(s)
+$ prioritytest wake 100 3
+== case wake-80sleep-20 (window=100 ticks)
+R case=wake-80sleep-20 run=1 w=0 prio=80 first=20 batches=151573 early=0 wake=20 end=100 sum=3C973571 share=809/1000
+R case=wake-80sleep-20 run=1 w=1 prio=20 first=0 batches=35706 early=35706 wake=-1 end=100 sum=FF49B745 share=190/1000
+PASS run 1 of wake-80sleep-20
+R case=wake-80sleep-20 run=2 w=0 prio=80 first=20 batches=154047 early=0 wake=20 end=100 sum=3A3E7F23 share=794/1000
+R case=wake-80sleep-20 run=2 w=1 prio=20 first=0 batches=39752 early=39752 wake=-1 end=100 sum=6B2E5910 share=205/1000
+PASS run 2 of wake-80sleep-20
+R case=wake-80sleep-20 run=3 w=0 prio=80 first=20 batches=142918 early=0 wake=20 end=100 sum=A757BBFB share=815/1000
+R case=wake-80sleep-20 run=3 w=1 prio=20 first=0 batches=32259 early=32259 wake=-1 end=100 sum=FE421FD6 share=184/1000
+PASS run 3 of wake-80sleep-20
+S case=wake-80sleep-20 w=0 mean=806 min=794 max=815 (permille)
+S case=wake-80sleep-20 w=1 mean=193 min=184 max=205 (permille)
+== wake-80sleep-20: 3/3 runs passed
+ALL TESTS PASSED: 0 failure(s)
+$ prioritytest inherit 100 3
+== case inherit-65-vs-60 (window=100 ticks)
+R case=inherit-65-vs-60 run=1 w=0 prio=-1 first=0 batches=180244 early=36356 wake=-1 end=100 sum=B3046B74 share=1000/1000
+R case=inherit-65-vs-60 run=1 w=1 prio=60 first=-1 batches=0 early=0 wake=-1 end=100 sum=1 share=0/1000
+PASS run 1 of inherit-65-vs-60
+R case=inherit-65-vs-60 run=2 w=0 prio=-1 first=0 batches=193695 early=38512 wake=-1 end=100 sum=FC5B11F6 share=1000/1000
+R case=inherit-65-vs-60 run=2 w=1 prio=60 first=-1 batches=0 early=0 wake=-1 end=100 sum=1 share=0/1000
+PASS run 2 of inherit-65-vs-60
+R case=inherit-65-vs-60 run=3 w=0 prio=-1 first=0 batches=198874 early=39381 wake=-1 end=100 sum=DABA7249 share=1000/1000
+R case=inherit-65-vs-60 run=3 w=1 prio=60 first=-1 batches=0 early=0 wake=-1 end=100 sum=1 share=0/1000
+PASS run 3 of inherit-65-vs-60
+S case=inherit-65-vs-60 w=0 mean=1000 min=1000 max=1000 (permille)
+S case=inherit-65-vs-60 w=1 mean=0 min=0 max=0 (permille)
+== inherit-65-vs-60: 3/3 runs passed
+== case inherit-65-vs-70 (window=100 ticks)
+R case=inherit-65-vs-70 run=1 w=0 prio=-1 first=-1 batches=0 early=0 wake=-1 end=100 sum=1 share=0/1000
+R case=inherit-65-vs-70 run=1 w=1 prio=70 first=0 batches=199502 early=39968 wake=-1 end=100 sum=B8089462 share=1000/1000
+PASS run 1 of inherit-65-vs-70
+R case=inherit-65-vs-70 run=2 w=0 prio=-1 first=-1 batches=0 early=0 wake=-1 end=100 sum=1 share=0/1000
+R case=inherit-65-vs-70 run=2 w=1 prio=70 first=0 batches=164829 early=34117 wake=-1 end=100 sum=409F3D51 share=1000/1000
+PASS run 2 of inherit-65-vs-70
+R case=inherit-65-vs-70 run=3 w=0 prio=-1 first=-1 batches=0 early=0 wake=-1 end=100 sum=1 share=0/1000
+R case=inherit-65-vs-70 run=3 w=1 prio=70 first=0 batches=172659 early=34190 wake=-1 end=100 sum=8A9E441E share=1000/1000
+PASS run 3 of inherit-65-vs-70
+S case=inherit-65-vs-70 w=0 mean=0 min=0 max=0 (permille)
+S case=inherit-65-vs-70 w=1 mean=1000 min=1000 max=1000 (permille)
+== inherit-65-vs-70: 3/3 runs passed
+ALL TESTS PASSED: 0 failure(s)
+$ prioritytest boundary 100 3
+== boundary 0 vs 1 (creation order 0 then 1)
+finished #1: priority 1
+finished #2: priority 0
+PASS boundary 0 vs 1: higher value finished first
+== boundary 1 vs 0 (creation order 1 then 0)
+finished #1: priority 1
+finished #2: priority 0
+PASS boundary 1 vs 0: higher value finished first
+== boundary 99 vs 100 (creation order 99 then 100)
+finished #1: priority 100
+finished #2: priority 99
+PASS boundary 99 vs 100: higher value finished first
+== boundary 100 vs 99 (creation order 100 then 99)
+finished #1: priority 100
+finished #2: priority 99
+PASS boundary 100 vs 99: higher value finished first
+== boundary 0 vs 1 (creation order 0 then 1)
+finished #1: priority 1
+finished #2: priority 0
+PASS boundary 0 vs 1: higher value finished first
+== boundary 1 vs 0 (creation order 1 then 0)
+finished #1: priority 1
+finished #2: priority 0
+PASS boundary 1 vs 0: higher value finished first
+== boundary 99 vs 100 (creation order 99 then 100)
+finished #1: priority 100
+finished #2: priority 99
+PASS boundary 99 vs 100: higher value finished first
+== boundary 100 vs 99 (creation order 100 then 99)
+finished #1: priority 100
+finished #2: priority 99
+PASS boundary 100 vs 99: higher value finished first
+== boundary 0 vs 1 (creation order 0 then 1)
+finished #1: priority 1
+finished #2: priority 0
+PASS boundary 0 vs 1: higher value finished first
+== boundary 1 vs 0 (creation order 1 then 0)
+finished #1: priority 1
+finished #2: priority 0
+PASS boundary 1 vs 0: higher value finished first
+== boundary 99 vs 100 (creation order 99 then 100)
+finished #1: priority 100
+finished #2: priority 99
+PASS boundary 99 vs 100: higher value finished first
+== boundary 100 vs 99 (creation order 100 then 99)
+finished #1: priority 100
+finished #2: priority 99
+PASS boundary 100 vs 99: higher value finished first
+ALL TESTS PASSED: 0 failure(s)
+$ 
