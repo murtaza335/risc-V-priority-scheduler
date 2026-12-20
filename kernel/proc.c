@@ -428,10 +428,53 @@ kwait(uint64 addr)
   }
 }
 
-// Per-CPU process scheduler.
+// Round-robin cursors: next_slot[cpu][priority] is the process-table slot
+// at which this CPU starts looking next time it dispatches that priority.
+// File-scope (zero-initialised); each CPU touches only its own row.
+// Slot indices (not pointers) are stored so they stay valid across decisions.
+static int next_slot[NCPU][PRIORITY_MAX - PRIORITY_MIN + 1];
+
+#ifdef SCHED_TRACE
+// Debug-only ring buffer of dispatch decisions (meant for CPUS=1).
+// Dump it with Ctrl-P on the console (see procdump()).
+#define TRACE_LEN 1024
+struct trace_ent { int seq, pid, prio; };
+static struct trace_ent trace_buf[TRACE_LEN];
+static int trace_seq;
+
+void
+trace_dump(void)
+{
+  int n = trace_seq < TRACE_LEN ? trace_seq : TRACE_LEN;
+  printk("--- dispatch trace: last %d of %d (seq pid prio)\n", n, trace_seq);
+  for (int k = trace_seq - n; k < trace_seq; k++) {
+    struct trace_ent *e = &trace_buf[k % TRACE_LEN];
+    printk("T %d %d %d\n", e->seq, e->pid, e->prio);
+  }
+  printk("--- end trace\n");
+}
+#endif
+
+// Change the calling process's priority. Returns 0 on success, -1 if
+// the value is out of range (old priority left intact).
+int
+setpriority(int priority)
+{
+  struct proc *p = myproc();
+
+  if (priority < PRIORITY_MIN || priority > PRIORITY_MAX)
+    return -1;
+  acquire(&p->lock);
+  p->priority = priority;
+  release(&p->lock);
+  return 0;
+}
+
+// Per-CPU scheduler.
 // Each CPU calls scheduler() after setting itself up.
 // Scheduler never returns.  It loops, doing:
-//  - choose a process to run.
+//  - choose the highest-priority RUNNABLE process; ties rotate
+//    through the process table using a per-CPU, per-priority cursor.
 //  - swtch to start running that process.
 //  - eventually that process transfers control
 //    via swtch back to the scheduler.
@@ -451,31 +494,57 @@ scheduler(void)
     intr_on();
     intr_off();
 
-    int found = 0;
+    // Scan 1: find the highest priority among RUNNABLE processes.
+    int best = PRIORITY_MIN - 1;
     for (p = proc; p < &proc[NPROC]; p++) {
       acquire(&p->lock);
-      if (p->state == RUNNABLE) {
-        // Switch to chosen process.  It is the process's job
-        // to release its lock and then reacquire it
-        // before jumping back to us.
-        p->state = RUNNING;
-        c->proc = p;
-        swtch(&c->context, &p->context);
-
-        // Don't re-enable interrupts on release.
-        mycpu()->intena = 0;
-
-        // Process is done running for now.
-        // It should have changed its p->state before coming back.
-        c->proc = 0;
-        found = 1;
-      }
+      if (p->state == RUNNABLE && p->priority > best)
+        best = p->priority;
       release(&p->lock);
     }
-    if (found == 0) {
+
+    if (best < PRIORITY_MIN) {
       // nothing to run; stop running on this core until an interrupt.
+      // No process lock is held here.
       asm volatile("wfi");
+      continue;
     }
+
+    // Scan 2: starting at this level's cursor, take the first RUNNABLE
+    // process with priority == best. Re-check under the lock, because
+    // another CPU may have changed things since scan 1.
+    int *cursor = &next_slot[cpuid()][best - PRIORITY_MIN];
+    for (int off = 0; off < NPROC; off++) {
+      int i = (*cursor + off) % NPROC;
+      p = &proc[i];
+      acquire(&p->lock);
+      if (p->state != RUNNABLE || p->priority != best) {
+        release(&p->lock);
+        continue;
+      }
+
+      *cursor = (i + 1) % NPROC;
+#ifdef SCHED_TRACE
+      trace_buf[trace_seq % TRACE_LEN] = (struct trace_ent){trace_seq, p->pid, p->priority};
+      trace_seq++;
+#endif
+      // Switch to chosen process.  It is the process's job
+      // to release its lock and then reacquire it
+      // before jumping back to us.
+      p->state = RUNNING;
+      c->proc = p;
+      swtch(&c->context, &p->context);
+
+      // Don't re-enable interrupts on release.
+      mycpu()->intena = 0;
+
+      // Process is done running for now.
+      // It should have changed its p->state before coming back.
+      c->proc = 0;
+      release(&p->lock);
+      break; // always start a fresh priority search after a dispatch
+    }
+    // If scan 2 found nothing, loop and retry from scan 1.
   }
 }
 
@@ -710,4 +779,7 @@ procdump(void)
     printk("%d %s %s", p->pid, state, p->name);
     printk("\n");
   }
+#ifdef SCHED_TRACE
+  trace_dump();
+#endif
 }

@@ -110,3 +110,14 @@ sys_uptime(void)
   release(&tickslock);
   return xticks;
 }
+
+// int setpriority(int priority): set the caller's scheduling priority.
+// Returns 0 on success, -1 if out of range.
+uint64
+sys_setpriority(void)
+{
+  int prio;
+
+  argint(0, &prio);
+  return setpriority(prio);
+}
