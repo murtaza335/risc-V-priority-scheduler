@@ -124,6 +124,7 @@ allocproc(void)
 found:
   p->pid = allocpid();
   p->state = USED;
+  p->priority = PRIORITY_DEFAULT; // every claimed slot starts from the default
 
   // Allocate a trapframe page.
   if ((p->trapframe = (struct trapframe *)kalloc()) == 0) {
@@ -167,6 +168,7 @@ freeproc(struct proc *p)
   p->chan = 0;
   p->killed = 0;
   p->xstate = 0;
+  p->priority = PRIORITY_DEFAULT;
   p->state = UNUSED;
 }
 
@@ -261,11 +263,19 @@ kfork(void)
   int i, pid;
   struct proc *np;
   struct proc *p = myproc();
+  int prio;
+
+  // Snapshot the parent's priority under its own lock, and release it
+  // before allocproc() takes the child's lock (no nested locks).
+  acquire(&p->lock);
+  prio = p->priority;
+  release(&p->lock);
 
   // Allocate process.
   if ((np = allocproc()) == 0) {
     return -1;
   }
+  np->priority = prio; // inherit; np->lock is held, child not yet runnable
 
   // Copy user memory from parent to child.
   if (uvmcopy(p->pagetable, np->pagetable, p->sz) < 0) {
