@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>CS-333 Module 07: Priority Scheduler for xv6-RISC-V</title>
+<style>
+@page { size: A4; margin: 16mm 16mm 16mm 16mm; }
+body { font-family: "DejaVu Serif", Georgia, serif; font-size: 10.6pt; line-height: 1.38; color: #111; }
+h1 { font-size: 16pt; margin: 0 0 2px; font-family: "DejaVu Sans", Arial, sans-serif; }
+h2 { font-size: 11pt; margin: 11px 0 3px; font-family: "DejaVu Sans", Arial, sans-serif; border-bottom: 1px solid #888; padding-bottom: 1px; }
+p { margin: 3px 0 4px; text-align: justify; }
+ul, ol { margin: 2px 0 4px 18px; padding: 0; } li { margin: 1px 0; }
+table { border-collapse: collapse; width: 100%; margin: 4px 0 6px; font-family: "DejaVu Sans", Arial, sans-serif; font-size: 8.9pt; page-break-inside: avoid; }
+th, td { border: 1px solid #777; padding: 2px 4px; vertical-align: top; text-align: left; }
+th { background: #e8e8e8; }
+code, pre { font-family: "DejaVu Sans Mono", monospace; font-size: 8pt; }
+pre { background: #f3f3f3; border: 1px solid #ccc; padding: 4px 6px; margin: 4px 0; white-space: pre-wrap; page-break-inside: avoid; }
+.meta { font-family: "DejaVu Sans", Arial, sans-serif; font-size: 8.8pt; margin-bottom: 4px; }
+.small { font-size: 9.4pt; }
+.ph { background: #fff3b0; }
+</style></head><body>
+
+<h1>Priority Scheduling for xv6-RISC-V</h1>
+<div class="meta">CS-333 Operating Systems, Fall 2026 &nbsp;|&nbsp; Semester Project, <b>Module 07</b> &nbsp;|&nbsp; Section / Group: <span class="ph">[Section] / [Gp-__]</span><br>
+Members (name, CMS ID): <span class="ph">[Member 1, CMS]</span>, <span class="ph">[Member 2, CMS]</span>, <span class="ph">[Member 3, CMS]</span></div>
+
+<h2>1. Problem statement</h2>
+<p>The stock xv6 scheduler scans the process table from slot 0 and runs the first RUNNABLE process it finds, so every process is treated identically and a program cannot say that its work is more or less urgent than another's. Module 07 requires (i) a priority for each process, (ii) a system call to change it, (iii) a scheduler that always runs the highest-priority runnable process and lets processes of equal priority take turns, and (iv) controlled experiments, with an analysis of fairness and starvation, comparing equal and unequal priorities on one CPU.</p>
+
+<h2>2. Operating-system concepts</h2>
+<p><b>Scheduling.</b> The scheduler is the kernel code that, whenever a CPU becomes free, chooses one RUNNABLE process and switches to it with <code>swtch()</code>. In xv6 a timer interrupt arrives about once per tick (<code>kernel/trap.c</code>), the running process calls <code>yield()</code>, becomes RUNNABLE and switches back to its CPU's <code>scheduler()</code>, which decides again. This is <i>preemptive</i> scheduling with a one-tick quantum.
+<b>Priority scheduling</b> orders the choice by a per-process number. In its strict form a higher-priority runnable process always wins, so a lower one can wait indefinitely (<b>starvation</b>); <b>round-robin</b> among equals gives each ready peer a turn, and <b>aging</b> (raising the priority of long-waiting processes) is the classical remedy. <b>Synchronisation:</b> every <code>struct proc</code> is protected by <code>p->lock</code>, and the scheduler hands that lock across <code>swtch()</code>, so any new field and any new scan must respect the same discipline. <b>System calls:</b> a user stub executes <code>ecall</code>, the kernel's <code>syscall()</code> dispatches on the number in <code>a7</code>, and arguments are read with <code>argint()</code>.</p>
+
+<h2>3. Design</h2>
+<table>
+<tr><th style="width:17%">Decision</th><th>Behaviour</th></tr>
+<tr><td>Range / default</td><td>Integers 0..100, <b>larger wins</b>; a new process starts at 50 (<code>PRIORITY_MIN/MAX/DEFAULT</code> in <code>param.h</code>).</td></tr>
+<tr><td>API</td><td><code>int setpriority(int)</code> changes only the caller. Returns 0 on success (including an unchanged value), -1 for an out-of-range value with the old value left intact.</td></tr>
+<tr><td>fork / exec / sleep</td><td>The child copies the parent's priority; later changes are independent. exec, sleep and wakeup preserve it; a sleeping process is not eligible.</td></tr>
+<tr><td>Timing</td><td>A change applies at the next scheduling decision. The existing quantum and yield paths are untouched and there is no forced switch inside the syscall.</td></tr>
+<tr><td>Ties</td><td>Rotate through process-table slots cyclically, using one cursor per CPU and per priority level.</td></tr>
+<tr><td>Starvation</td><td>Strict priority; aging is discussed but disabled.</td></tr>
+</table>
+<p><b>Scheduler algorithm.</b> Each decision (all on the CPU's own interrupt-disabled path, as in the original):</p>
+<ol class="small">
+<li><i>Scan 1:</i> for every slot, lock it, record the maximum priority among RUNNABLE processes (<code>best</code>), unlock. If none is RUNNABLE, execute <code>wfi</code> (no process lock held) and restart.</li>
+<li><i>Scan 2:</i> starting at <code>next_slot[cpu][best]</code>, visit slots cyclically; lock each, and skip it unless it is still RUNNABLE with priority <code>best</code> (re-checked under the lock because another CPU may have changed it).</li>
+<li>For the first match at slot <i>i</i>: set the cursor to <i>(i+1) mod NPROC</i>, mark it RUNNING, set <code>c->proc</code> and <code>swtch()</code>. On return clear <code>c->proc</code>, release the lock, and <b>start again from scan 1</b>, so a newly ready higher-priority process is never overtaken by a stale scan.</li>
+</ol>
+<p>A cursor is needed because a scan that always begins at slot 0 would pick the same tied process every time. Keeping one cursor <i>per priority</i> lets a lower group resume its rotation after a higher-priority process briefly runs. The cursors are slot indices (not pointers) in a zero-initialised file-scope array of NCPU×101 integers. Cost: two O(NPROC) passes per decision instead of one.</p>
+
+<h2>4. Changed files and functions</h2>
+<table>
+<tr><th style="width:20%">File</th><th>Change</th></tr>
+<tr><td><code>kernel/param.h</code></td><td>Three priority constants.</td></tr>
+<tr><td><code>kernel/proc.h</code></td><td><code>int priority</code> in <code>struct proc</code>, in the group protected by <code>p->lock</code>.</td></tr>
+<tr><td><code>kernel/proc.c</code></td><td><code>allocproc()</code> and <code>freeproc()</code> initialise the priority on every slot claim/free; <code>kfork()</code> snapshots the parent's priority under the parent's lock, releases it, and stores it in the child under the child's lock before the child becomes RUNNABLE (no nested locks); new <code>setpriority()</code> (range check first, then lock/update/unlock); <code>scheduler()</code> rewritten as above; <code>next_slot[][]</code>; optional <code>SCHED_TRACE</code> ring buffer printed on Ctrl-P through <code>procdump()</code>.</td></tr>
+<tr><td><code>kernel/syscall.h, syscall.c, sysproc.c, defs.h</code></td><td><code>SYS_setpriority</code> (23), dispatch-table entry, <code>sys_setpriority()</code> (reads arg 0 with <code>argint</code>), prototype.</td></tr>
+<tr><td><code>user/user.h, usys.pl</code></td><td>Public declaration and stub-generator entry.</td></tr>
+<tr><td><code>user/prioritytest.c</code>, <code>Makefile</code></td><td>Test program (new) added to <code>UPROGS</code>; <code>SCHED_TRACE</code> build switch.</td></tr>
+<tr><td><code>scripts/run_xv6.py</code></td><td>Boots QEMU, types commands, saves the raw console log.</td></tr>
+</table>
+
+<h2>5. Test method and results</h2>
+<p><b>Method.</b> All timed runs use <code>make qemu CPUS=1</code>. The parent raises itself to 100, forks the workers (each sets its priority, reports ready and blocks on a private start pipe), then sends every worker the <i>same</i> start and end tick (window 100 ticks, about 10 s). A worker repeatedly performs a fixed batch of arithmetic, counts completed batches and keeps a checksum; there is no I/O in the timed loop. A worker first scheduled after the deadline reports zero batches. <b>Share of completed work</b> = batches / total batches of the run; it approximates CPU share for identical workloads. Each timed case was repeated three times; every run prints PASS or FAIL against a fixed rule and none was discarded. The same equal-work benchmark was first run with the priority calls disabled on the <b>unmodified</b> kernel (baseline).</p>
+
+<table>
+<tr><th>Test (case)</th><th>Priorities</th><th>Expected</th><th>Observed share, mean [min&ndash;max], ‰</th><th>Runs passed</th></tr>
+<tr><td>Baseline (original kernel)</td><td>no calls</td><td>about equal</td><td>337 [336&ndash;340] / 329 [327&ndash;331] / 330 [330&ndash;331]</td><td>3/3</td></tr>
+<tr><td>equal</td><td>50 / 50 / 50</td><td>≈ 1/3 each</td><td>331 [328&ndash;337] / 333 [328&ndash;341] / 334 [329&ndash;342]</td><td>3/3</td></tr>
+<tr><td>unequal</td><td>80 / 20</td><td>80 dominates</td><td>1000 / 0</td><td>3/3</td></tr>
+<tr><td>unequal (reversed order)</td><td>20 / 80</td><td>80 dominates</td><td>0 / 1000</td><td>3/3</td></tr>
+<tr><td>mixed</td><td>70 / 70 / 30</td><td>70s split, 30 waits</td><td>498 [496&ndash;502] / 500 [497&ndash;503] / 0</td><td>3/3</td></tr>
+<tr><td>invalid (70 retained after -1, 101)</td><td>70* vs 60</td><td>70 wins</td><td>1000 / 0</td><td>3/3</td></tr>
+<tr><td>invalid</td><td>70* vs 80</td><td>70 loses</td><td>0 / 1000</td><td>3/3</td></tr>
+<tr><td>inherit (child makes no setter call)</td><td>65 (inherited) vs 60</td><td>child wins</td><td>1000 / 0</td><td>3/3</td></tr>
+<tr><td>inherit, parent later raised to 100</td><td>65 (inherited) vs 70</td><td>child loses (still 65)</td><td>0 / 1000</td><td>3/3</td></tr>
+<tr><td>wake (high sleeps 20 ticks)</td><td>80 / 20</td><td>low runs during sleep</td><td>806 [794&ndash;815] / 193 [184&ndash;205]; high's first batch at tick +20; every low batch before +20</td><td>3/3</td></tr>
+<tr><td>boundary (shared start pipe)</td><td>0 v 1, 99 v 100, both creation orders</td><td>higher value finishes first</td><td>correct in all 12 pairs</td><td>12/12</td></tr>
+<tr><td>api</td><td>0, 50, 100, 100; -1, 101, -1000, 1000</td><td>0 for valid, -1 for invalid</td><td>all 9 returned as expected</td><td>pass</td></tr>
+</table>
+<p class="small">* the worker also called <code>setpriority(-1)</code> and <code>setpriority(101)</code>; both returned -1.</p>
+
+<p><b>Dispatch trace</b> (debug build, one CPU, <code>mixed</code>; fields: pid/priority at selection; pids 4 and 5 are the 70-workers, 3 the coordinator at 100, 6 the 30-worker):</p>
+<pre>... 4/70 5/70 4/70 5/70 4/70 5/70 ... 4/70 5/70 3/100 4/70 3/100 6/30 3/100 2/50</pre>
+<p>The tied workers strictly alternate; after the priority-100 interruption the rotation resumes with the correct next worker (the per-priority cursor survived), and the priority-30 worker only runs after the 70s have finished. Roughly equal totals alone could not show this order.</p>
+<p><b>Regression.</b> The complete <code>usertests</code> suite (including the slow tests that exhaust and reuse process slots) printed <code>ALL TESTS PASSED</code> on the modified kernel with 1 CPU and with the default 3 CPUs. It was not run on the unmodified kernel for a side-by-side comparison. Raw logs are in <code>results/</code>.</p>
+
+<h2>6. Analysis</h2>
+<p><b>Fairness among equals.</b> After running slot <i>i</i> the cursor points at <i>i+1</i>, so the next scan finds the next tied process and the tick-driven <code>yield()</code> returns control every quantum. The result is a round-robin at the 1/3 and 1/2 shares measured, indistinguishable from the original scheduler (baseline 329&ndash;337&nbsp;‰ vs 331&ndash;334&nbsp;‰), so the common case was not degraded. The 1&ndash;2&nbsp;% spread is tick granularity and QEMU timing jitter.</p>
+<p><b>Starvation.</b> With 80 vs 20 the lower worker completed zero batches in the window. A finite window only <i>demonstrates</i> delay; the <i>rule</i> (a runnable higher-priority process always wins) is what would let it last forever if the high process never blocks. <b>Aging</b> would add a waiting-time term to the effective priority so a long-waiting process eventually outranks busy ones; this bounds waiting but weakens the strict guarantee, adds per-process bookkeeping and makes ties and tests less predictable, which is why it is left disabled here.</p>
+<p><b>Sleeping high-priority processes.</b> A SLEEPING process is not RUNNABLE, so scan 1 ignores it; in <code>wake</code> the low worker received the whole CPU for the 20 ticks and the high worker took the CPU back at the first decision after it woke. Interactive or I/O-bound high-priority work therefore does not starve everything else.</p>
+<p><b>Costs and trade-offs.</b> Two process-table scans per decision are O(NPROC) (64 slots here); a run queue per level would be O(1) but is more invasive. Cursor storage is NCPU×101 integers. Any process may raise itself to 100, so the scheme relies on cooperative programs; a real system would restrict raising priority. <b>Measurement limits:</b> time is in 1-tick units; work share equals CPU share only because the batches are identical; each batch calls <code>uptime()</code> (same overhead for every worker); runs were on a single emulated CPU.</p>
+
+<h2>7. Limitations</h2>
+<ul class="small">
+<li>Strict ordering is claimed for <b>one CPU only</b>. With several CPUs the two scans are not an atomic snapshot, so another CPU may claim the chosen process between them or run a lower-priority process while a higher one is being dispatched elsewhere. Multi-CPU runs (<code>usertests</code>) were used for stability only.</li>
+<li>No aging, so starvation is possible by design; no permission check; no getter or PID argument.</li>
+<li>The instructor-approved xv6 revision was not stated in the handouts; we used commit <code>fa2ddcb7ca87a77af579380a6eafd5aff163b44f</code> of mit-pdos/xv6-riscv.</li>
+<li>The trace is a debug build holding the last 1024 decisions and is disabled for throughput runs.</li>
+</ul>
+
+<h2>8. Environment</h2>
+<p class="small">Host Fedora Linux 43 (x86-64); riscv64-linux-gnu-gcc 15.2.1; QEMU 10.1.5; GNU Make. Build and run: <code>make qemu CPUS=1</code>; tests: <code>prioritytest all</code> or <code>scripts/run_xv6.py</code> (see README).</p>
+
+<h2>9. Contribution table</h2>
+<p class="small"><span class="ph">The table must record what each member <b>actually</b> did; the entries below are placeholders to be replaced by the team.</span></p>
+<table>
+<tr><th style="width:16%">Member</th><th>Implementation</th><th>Testing</th><th>Analysis</th><th>Documentation</th></tr>
+<tr><td class="ph">[Member 1]</td><td class="ph">[e.g. scheduler, cursors, locks]</td><td class="ph">[ ]</td><td class="ph">[ ]</td><td class="ph">[ ]</td></tr>
+<tr><td class="ph">[Member 2]</td><td class="ph">[e.g. syscall path, fork inheritance]</td><td class="ph">[ ]</td><td class="ph">[ ]</td><td class="ph">[ ]</td></tr>
+<tr><td class="ph">[Member 3]</td><td class="ph">[e.g. test harness, scripts]</td><td class="ph">[ ]</td><td class="ph">[ ]</td><td class="ph">[ ]</td></tr>
+</table>
+
+<h2>10. AI-assistance declaration and references</h2>
+<p class="small"><b>AI use.</b> An AI assistant (Claude, Anthropic) was used to plan the module, write the kernel and test code, run the experiments and draft this report and the README. <span class="ph">[Team: describe how each member verified the assisted work, e.g. read each change against the xv6 source, rebuilt, re-ran the tests and the trace, and can explain every changed function.]</span></p>
+<p class="small"><b>References.</b> (1) CS-333 Semester Project Handout, NUST SEECS, Fall 2026, Module 07. (2) CS-333 Assignment 1, Fall 2026. (3) MIT xv6-riscv source, https://github.com/mit-pdos/xv6-riscv, commit fa2ddcb7. (4) Cox, Kaashoek, Morris, <i>xv6: a simple, Unix-like teaching operating system</i>, https://github.com/mit-pdos/xv6-riscv-book, chapters on scheduling, traps and locking. (5) Raw experiment logs in <code>results/</code> of the submitted ZIP.</p>
+
+</body></html>
