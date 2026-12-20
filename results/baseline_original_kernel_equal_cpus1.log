@@ -1,0 +1,25 @@
+riscv64-linux-gnu-ld: warning: kernel/kernel has a LOAD segment with RWX permissions
+
+xv6 kernel is booting
+
+init: starting sh
+$ prioritytest baseline 100 3
+== case baseline-equal (window=100 ticks)
+R case=baseline-equal run=1 w=0 prio=50 first=0 batches=65423 early=12876 wake=-1 end=100 sum=B864405F share=340/1000
+R case=baseline-equal run=1 w=1 prio=50 first=1 batches=63021 early=13261 wake=-1 end=100 sum=35A6FF79 share=327/1000
+R case=baseline-equal run=1 w=2 prio=50 first=2 batches=63824 early=11457 wake=-1 end=100 sum=B58B56D5 share=331/1000
+PASS run 1 of baseline-equal
+R case=baseline-equal run=2 w=0 prio=50 first=0 batches=66009 early=12050 wake=-1 end=100 sum=319E8FD1 share=336/1000
+R case=baseline-equal run=2 w=1 prio=50 first=1 batches=65022 early=12636 wake=-1 end=100 sum=ACED200 share=331/1000
+R case=baseline-equal run=2 w=2 prio=50 first=2 batches=64857 early=10318 wake=-1 end=100 sum=46791444 share=331/1000
+PASS run 2 of baseline-equal
+R case=baseline-equal run=3 w=0 prio=50 first=0 batches=65029 early=14111 wake=-1 end=100 sum=1887B63 share=337/1000
+R case=baseline-equal run=3 w=1 prio=50 first=1 batches=63963 early=14185 wake=-1 end=100 sum=F052F50B share=331/1000
+R case=baseline-equal run=3 w=2 prio=50 first=2 batches=63794 early=12127 wake=-1 end=100 sum=9DB04E98 share=330/1000
+PASS run 3 of baseline-equal
+S case=baseline-equal w=0 mean=337 min=336 max=340 (permille)
+S case=baseline-equal w=1 mean=329 min=327 max=331 (permille)
+S case=baseline-equal w=2 mean=330 min=330 max=331 (permille)
+== baseline-equal: 3/3 runs passed
+ALL TESTS PASSED: 0 failure(s)
+$ 
