@@ -12,3 +12,6 @@
 #define FSSIZE      2000              // size of file system in blocks
 #define MAXPATH     128               // maximum file path name
 #define USERSTACK   1                 // user stack pages
+#define PRIORITY_MIN     0            // lowest scheduling priority
+#define PRIORITY_MAX     100          // highest scheduling priority (larger wins)
+#define PRIORITY_DEFAULT 50           // priority of a newly allocated process
